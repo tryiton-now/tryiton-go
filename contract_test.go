@@ -299,6 +299,7 @@ func callContractMethod(ctx context.Context, t *testing.T, c *Client, method str
 			MaxSeconds:    paramInt(p, "maxSeconds"),
 			EndUserID:     paramString(p, "endUserId"),
 			AllowedOrigin: paramString(p, "allowedOrigin"),
+			Providers:     paramStrings(p, "providers"),
 		})
 	case "getLiveSession":
 		return c.GetLiveSession(ctx, paramString(p, "sessionId"))

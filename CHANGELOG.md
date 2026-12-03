@@ -6,6 +6,14 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- `StartLiveSessionParams.Providers`: what the browser client can play, `"decart"` included. Live sessions now have the Vidu
+  backup by default: when Decart fails to connect, `tryiton-live` 0.4+ switches the same session to Vidu. Send
+  `["decart", "vidu"]` to also start sessions on Vidu while Decart is down, or `["decart"]` for Decart only.
+- `LiveConnection` gains `Vidu` (the RTC channel, Vidu only) and `Backup` (`"vidu"` when the session can switch). Its
+  JSON writes an empty `Token` as `null` (Vidu), so a start response passed on to the browser keeps every field.
+
 ## [2.2.0] - 2026-11-27
 
 ### Added

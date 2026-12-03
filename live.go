@@ -2,6 +2,7 @@ package tryiton
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 )
@@ -83,11 +84,16 @@ type LiveGarment struct {
 // (10 to LiveConfig.MaxSeconds). EndUserID is your id for the end user: one
 // stream per end user, and a restart ends their previous one. AllowedOrigin
 // locks the media token to your site, e.g. "https://shop.example.com".
+// Providers is what the browser client can play, "decart" included. Nil:
+// the session starts on Decart with the Vidu backup during connect.
+// []string{"decart", "vidu"} (tryiton-live 0.4+) may also start on Vidu while
+// Decart is down. []string{"decart"}: Decart only, no backup.
 type StartLiveSessionParams struct {
-	GarmentID     string `json:"garment_id,omitempty"`
-	MaxSeconds    int    `json:"max_seconds,omitempty"`
-	EndUserID     string `json:"end_user_id,omitempty"`
-	AllowedOrigin string `json:"allowed_origin,omitempty"`
+	GarmentID     string   `json:"garment_id,omitempty"`
+	MaxSeconds    int      `json:"max_seconds,omitempty"`
+	EndUserID     string   `json:"end_user_id,omitempty"`
+	AllowedOrigin string   `json:"allowed_origin,omitempty"`
+	Providers     []string `json:"providers,omitempty"`
 }
 
 // LiveSession is a live session's status and usage. Status is "active" or
@@ -105,11 +111,43 @@ type LiveSession struct {
 	EndedAt        *string `json:"endedAt"`
 }
 
-// LiveConnection is the media connection the browser opens.
+// LiveConnection is the media connection the browser opens. Provider is
+// "decart", or "vidu" (the backup, only when StartLiveSessionParams.Providers
+// includes it). Token is Decart's media token, empty on Vidu. Vidu is the RTC
+// channel the browser joins on Vidu. Backup is "vidu" when a Decart session
+// may switch to the Vidu backup if Decart fails to connect.
 type LiveConnection struct {
-	Provider string `json:"provider"`
-	Model    string `json:"model"`
-	Token    string `json:"token"`
+	Provider string              `json:"provider"`
+	Model    string              `json:"model"`
+	Token    string              `json:"token"`
+	Vidu     *LiveViduConnection `json:"vidu,omitempty"`
+	Backup   *string             `json:"backup"`
+}
+
+// MarshalJSON writes an empty Token as null, the way the API sends it, so a
+// start response passed on to the browser keeps its shape.
+func (c LiveConnection) MarshalJSON() ([]byte, error) {
+	type wire LiveConnection
+	var token *string
+	if c.Token != "" {
+		token = &c.Token
+	}
+	return json.Marshal(struct {
+		wire
+		Token *string `json:"token"`
+	}{wire(c), token})
+}
+
+// LiveViduConnection is what the browser joins a Vidu stream with.
+type LiveViduConnection struct {
+	RTC       LiveViduRTC `json:"rtc"`
+	RenderUID string      `json:"renderUid"`
+}
+
+// LiveViduRTC is the Alibaba Cloud RTC channel credential for the browser.
+type LiveViduRTC struct {
+	Token  string `json:"token"`
+	UserID string `json:"userId"`
 }
 
 // LiveGarmentInput is a garment's stream input.

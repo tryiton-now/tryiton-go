@@ -361,7 +361,7 @@
               "endedAt": null
             },
             "clientSecret": "cs",
-            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok" },
+            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok", "backup": null },
             "secondsPerCredit": 2,
             "maxSeconds": 30,
             "secondsLeft": 30,
@@ -395,7 +395,7 @@
             "ok": true,
             "session": { "id": "s2", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
-            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok" },
+            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok", "backup": null },
             "secondsPerCredit": 2,
             "maxSeconds": 180,
             "secondsLeft": 116,
@@ -404,6 +404,34 @@
         }
       ],
       "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": {} }],
+      "expectResultIsResponseBody": true
+    },
+    {
+      "name": "startLiveSession sends providers and returns a Vidu connection unchanged",
+      "method": "startLiveSession",
+      "params": { "garmentId": "g1", "providers": ["decart", "vidu"] },
+      "responses": [
+        {
+          "status": 201,
+          "body": {
+            "ok": true,
+            "session": { "id": "s3", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "createdAt": "x", "endedAt": null },
+            "clientSecret": "cs",
+            "connection": {
+              "provider": "vidu",
+              "model": "vidu-s2-editing",
+              "token": null,
+              "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" },
+              "backup": null
+            },
+            "secondsPerCredit": 2,
+            "maxSeconds": 180,
+            "secondsLeft": 116,
+            "garment": null
+          }
+        }
+      ],
+      "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": { "garment_id": "g1", "providers": ["decart", "vidu"] } }],
       "expectResultIsResponseBody": true
     },
     {
