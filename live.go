@@ -85,10 +85,11 @@ type LiveGarment struct {
 // (10 to LiveConfig.MaxSeconds). EndUserID is your id for the end user: one
 // stream per end user, and a restart ends their previous one. AllowedOrigin
 // locks the media token to your site, e.g. "https://shop.example.com".
-// Providers is what the browser client can play, "decart" included. Nil:
-// the session starts on Decart with the Vidu backup during connect.
-// []string{"decart", "vidu"} (tryiton-live 0.4+) may also start on Vidu while
-// Decart is down. []string{"decart"}: Decart only, no backup.
+// Providers is what the browser client can play, "decart" (the primary
+// stream) included. Nil: the session starts on the primary stream with the
+// backup ("vidu") during connect. []string{"decart", "vidu"} (tryiton-live
+// 0.4+) may also start on the backup while the primary stream is down.
+// []string{"decart"}: primary stream only, no backup.
 type StartLiveSessionParams struct {
 	GarmentID     string   `json:"garment_id,omitempty"`
 	MaxSeconds    int      `json:"max_seconds,omitempty"`
@@ -143,9 +144,10 @@ type LiveSessionPage struct {
 
 // LiveConnection is the media connection the browser opens. Provider is
 // "decart", or "vidu" (the backup, only when StartLiveSessionParams.Providers
-// includes it). Token is Decart's media token, empty on Vidu. Vidu is the RTC
-// channel the browser joins on Vidu. Backup is "vidu" when a Decart session
-// may switch to the Vidu backup if Decart fails to connect.
+// includes it). Token is the primary stream's media token, empty on the
+// backup. Vidu is the RTC channel the browser joins on the backup stream.
+// Backup is "vidu" when the session may switch to the backup stream if the
+// primary stream fails to connect.
 type LiveConnection struct {
 	Provider string              `json:"provider"`
 	Model    string              `json:"model"`
@@ -168,13 +170,13 @@ func (c LiveConnection) MarshalJSON() ([]byte, error) {
 	}{wire(c), token})
 }
 
-// LiveViduConnection is what the browser joins a Vidu stream with.
+// LiveViduConnection is what the browser joins the backup stream with.
 type LiveViduConnection struct {
 	RTC       LiveViduRTC `json:"rtc"`
 	RenderUID string      `json:"renderUid"`
 }
 
-// LiveViduRTC is the Alibaba Cloud RTC channel credential for the browser.
+// LiveViduRTC is the backup stream's RTC channel credential for the browser.
 type LiveViduRTC struct {
 	Token  string `json:"token"`
 	UserID string `json:"userId"`
