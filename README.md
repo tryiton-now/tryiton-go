@@ -65,6 +65,13 @@ func main() {
 
 Image inputs accept a public URL or a base64 data URL (`data:image/png;base64,...`).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tryiton-now/tryiton-go/main/.github/assets/job-lifecycle-dark.png">
+  <img width="760" alt="Photo job lifecycle. POST /tryon/* returns 201 with a job id, and the job's credits are held. The job is then processing: poll GET /status/{id} every 2 seconds; most jobs finish within a minute. It ends as completed, with the result image URLs in output and the credits charged, or as failed, with the reason in error and the held credits released." src="https://raw.githubusercontent.com/tryiton-now/tryiton-go/main/.github/assets/job-lifecycle-light.png">
+</picture>
+
+A job is processing until it ends as completed or failed. Only completed jobs are charged.
+
 ## Core parameters
 
 `TryOnFashion` covers clothing and accessory try-on. The most important fields of `FashionParams`:
@@ -100,6 +107,11 @@ credits, _ := client.GetCredits(ctx)        // *Credits{ OnDemand, Subscription,
 
 Your server prepares garments and starts sessions with the API key. The shopper's browser streams with the
 [`tryiton-live`](https://www.npmjs.com/package/tryiton-live) package, using only the session-scoped response.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/tryiton-now/tryiton-live/main/.github/assets/live-architecture-dark.png">
+  <img width="760" alt="Live try-on architecture. Your server keeps the API key and uses it to prepare garments and start sessions on the TryItOn API. It passes the start response, which holds no API key, to the shopper's browser. In the browser, tryiton-live opens the camera and streams the video over WebRTC to the media network, which returns the try-on video. The browser sends heartbeats, garment switches, failover and end to the TryItOn API with the session secret." src="https://raw.githubusercontent.com/tryiton-now/tryiton-live/main/.github/assets/live-architecture-light.png">
+</picture>
 
 ```go
 // Once per product, e.g. at catalog sync (cached per image + category):
