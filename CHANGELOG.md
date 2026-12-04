@@ -6,6 +6,12 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-04
+
+### Changed
+
+- No code changes. README diagrams for the job lifecycle and live try-on. Version kept in step with the other SDKs.
+
 ## [2.5.1] - 2026-12-04
 
 ### Changed
@@ -113,7 +119,8 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 - Initial release: clothing, hairstyle and tattoo try-on, `GetStatus`, `WaitForResult` and `GetCredits`.
 
-[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.1...HEAD
+[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.2...HEAD
+[2.5.2]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.3.0...v2.4.0
