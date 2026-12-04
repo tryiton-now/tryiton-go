@@ -133,9 +133,13 @@ func (s *contractServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(path, s.basePath+"/") {
 		s.t.Errorf("request path %q is outside the base path %q", path, s.basePath)
 	}
+	relPath := strings.TrimPrefix(path, s.basePath)
+	if r.URL.RawQuery != "" {
+		relPath += "?" + r.URL.RawQuery
+	}
 	call := recordedCall{
 		method:      r.Method,
-		path:        strings.TrimPrefix(path, s.basePath),
+		path:        relPath,
 		auth:        r.Header.Get("Authorization"),
 		userAgent:   r.Header.Get("User-Agent"),
 		contentType: r.Header.Get("Content-Type"),
@@ -303,6 +307,16 @@ func callContractMethod(ctx context.Context, t *testing.T, c *Client, method str
 		})
 	case "getLiveSession":
 		return c.GetLiveSession(ctx, paramString(p, "sessionId"))
+	case "listLiveSessions":
+		refunded := paramBool(p, "refunded")
+		return c.ListLiveSessions(ctx, ListLiveSessionsParams{
+			Limit:     paramInt(p, "limit"),
+			Cursor:    paramString(p, "cursor"),
+			Status:    paramString(p, "status"),
+			EndReason: paramString(p, "endReason"),
+			APIKeyID:  paramString(p, "apiKeyId"),
+			Refunded:  refunded != nil && *refunded,
+		})
 	case "stopLiveSession":
 		return c.StopLiveSession(ctx, paramString(p, "sessionId"))
 	}

@@ -1,5 +1,5 @@
 {
-  "_comment": "Source of truth for the TryItOn SDK contract tests. Edit HERE only (tryiton/backend/api-contract/), then run `node tryiton-sdk/sync-contract.mjs` to copy it into every SDK repo. Every SDK test suite runs every case. Method and param names are canonical camelCase; each SDK maps them to its own idiom (try_on_fashion / TryOnFashion / ...). In expectResult objects, an SDK may also carry the envelope's `ok` field (e.g. getStatus returns the whole body): ignore keys the case does not list only for `ok`; every listed key must match.",
+  "_comment": "Source of truth for the TryItOn SDK contract tests. Edit HERE only (tryiton/backend/api-contract/), then run `node tryiton-sdk/sync-contract.mjs` to copy it into every SDK repo. Every SDK test suite runs every case. Method and param names are canonical camelCase; each SDK maps them to its own idiom (try_on_fashion / TryOnFashion / ...). In expectResult objects, an SDK may also carry the envelope's `ok` field (e.g. getStatus returns the whole body): ignore keys the case does not list only for `ok`; every listed key must match. A query string in an expected path lists its keys in alphabetical order (what Go's url.Values.Encode writes): every SDK sends them in that order, leaving unset filters out.",
   "version": 1,
   "baseUrl": "https://api.test/api/v1",
   "apiKey": "test-key",
@@ -357,6 +357,9 @@
               "seconds": 0,
               "creditsCharged": 0,
               "endUserId": "u1",
+              "apiKeyId": "k1",
+              "refunded": false,
+              "creditsRefunded": 0,
               "createdAt": "2026-11-26T12:21:57.402Z",
               "endedAt": null
             },
@@ -393,7 +396,7 @@
           "status": 201,
           "body": {
             "ok": true,
-            "session": { "id": "s2", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "createdAt": "x", "endedAt": null },
+            "session": { "id": "s2", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
             "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok", "backup": null },
             "secondsPerCredit": 2,
@@ -415,7 +418,7 @@
           "status": 201,
           "body": {
             "ok": true,
-            "session": { "id": "s3", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "createdAt": "x", "endedAt": null },
+            "session": { "id": "s3", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
             "connection": {
               "provider": "vidu",
@@ -443,12 +446,66 @@
           "status": 200,
           "body": {
             "ok": true,
-            "session": { "id": "a/b", "status": "ended", "endReason": "user", "seconds": 9, "creditsCharged": 5, "endUserId": null, "createdAt": "x", "endedAt": "y" }
+            "session": { "id": "a/b", "status": "ended", "endReason": "user", "seconds": 9, "creditsCharged": 5, "endUserId": null, "apiKeyId": "k1", "refunded": true, "creditsRefunded": 3, "createdAt": "x", "endedAt": "y" }
           }
         }
       ],
       "expectRequests": [{ "method": "GET", "path": "/live/sessions/a%2Fb" }],
-      "expectResult": { "id": "a/b", "status": "ended", "endReason": "user", "seconds": 9, "creditsCharged": 5, "endUserId": null, "createdAt": "x", "endedAt": "y" }
+      "expectResult": { "id": "a/b", "status": "ended", "endReason": "user", "seconds": 9, "creditsCharged": 5, "endUserId": null, "apiKeyId": "k1", "refunded": true, "creditsRefunded": 3, "createdAt": "x", "endedAt": "y" }
+    },
+    {
+      "name": "listLiveSessions with no filters sends no query and strips ok",
+      "method": "listLiveSessions",
+      "params": {},
+      "responses": [
+        {
+          "status": 200,
+          "body": {
+            "ok": true,
+            "sessions": [
+              { "id": "s5", "status": "active", "endReason": null, "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
+              { "id": "s4", "status": "ended", "endReason": "error", "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": null, "refunded": true, "creditsRefunded": 0, "createdAt": "x", "endedAt": "y" }
+            ],
+            "nextCursor": "s4"
+          }
+        }
+      ],
+      "expectRequests": [{ "method": "GET", "path": "/live/sessions" }],
+      "expectResult": {
+        "sessions": [
+          { "id": "s5", "status": "active", "endReason": null, "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
+          { "id": "s4", "status": "ended", "endReason": "error", "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": null, "refunded": true, "creditsRefunded": 0, "createdAt": "x", "endedAt": "y" }
+        ],
+        "nextCursor": "s4"
+      }
+    },
+    {
+      "name": "listLiveSessions sends every filter as a query string, keys sorted",
+      "method": "listLiveSessions",
+      "params": {
+        "limit": 50,
+        "cursor": "6b0828e5ed117d43a6d10ad1",
+        "status": "ended",
+        "endReason": "out_of_credits",
+        "apiKeyId": "6b0827eba2f220ae7dd7c7aa",
+        "refunded": true
+      },
+      "responses": [{ "status": 200, "body": { "ok": true, "sessions": [], "nextCursor": null } }],
+      "expectRequests": [
+        {
+          "method": "GET",
+          "path": "/live/sessions?api_key_id=6b0827eba2f220ae7dd7c7aa&cursor=6b0828e5ed117d43a6d10ad1&end_reason=out_of_credits&limit=50&refunded=true&status=ended"
+        }
+      ],
+      "expectResult": { "sessions": [], "nextCursor": null }
+    },
+    {
+      "name": "listLiveSessions leaves refunded out unless it is true",
+      "method": "listLiveSessions",
+      "params": { "status": "active", "refunded": false },
+      "responses": [{ "status": 200, "body": { "ok": true, "sessions": [], "nextCursor": null } }],
+      "expectRequests": [{ "method": "GET", "path": "/live/sessions?status=active" }],
+      "expectResult": { "sessions": [], "nextCursor": null }
     },
     {
       "name": "stopLiveSession posts an empty object",
@@ -459,12 +516,12 @@
           "status": 200,
           "body": {
             "ok": true,
-            "session": { "id": "s1", "status": "ended", "endReason": "user", "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "createdAt": "x", "endedAt": "y" }
+            "session": { "id": "s1", "status": "ended", "endReason": "user", "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": "y" }
           }
         }
       ],
       "expectRequests": [{ "method": "POST", "path": "/live/sessions/s1/stop", "body": {} }],
-      "expectResult": { "id": "s1", "status": "ended", "endReason": "user", "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "createdAt": "x", "endedAt": "y" }
+      "expectResult": { "id": "s1", "status": "ended", "endReason": "user", "seconds": 4, "creditsCharged": 2, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": "y" }
     }
   ],
   "errorCases": [

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 )
 
 // Live (real-time webcam) try-on. These calls run on your server with the API
@@ -99,16 +100,45 @@ type StartLiveSessionParams struct {
 // LiveSession is a live session's status and usage. Status is "active" or
 // "ended"; EndReason is e.g. "user", "time_limit", "out_of_credits",
 // "superseded" or "error". Seconds is the streamed seconds once ended and the
-// billed seconds while running.
+// billed seconds while running. CreditsCharged is what was charged; a refund
+// doesn't change it. APIKeyID is the API key that started the session.
+// Refunded is true when the credit held at start was given back for a failed
+// connect, or support refunded the session; CreditsRefunded is the credits
+// support refunded by hand (0 otherwise).
 type LiveSession struct {
-	ID             string  `json:"id"`
-	Status         string  `json:"status"`
-	EndReason      *string `json:"endReason"`
-	Seconds        int     `json:"seconds"`
-	CreditsCharged int     `json:"creditsCharged"`
-	EndUserID      *string `json:"endUserId"`
-	CreatedAt      string  `json:"createdAt"`
-	EndedAt        *string `json:"endedAt"`
+	ID              string  `json:"id"`
+	Status          string  `json:"status"`
+	EndReason       *string `json:"endReason"`
+	Seconds         int     `json:"seconds"`
+	CreditsCharged  int     `json:"creditsCharged"`
+	EndUserID       *string `json:"endUserId"`
+	APIKeyID        *string `json:"apiKeyId"`
+	Refunded        bool    `json:"refunded"`
+	CreditsRefunded int     `json:"creditsRefunded"`
+	CreatedAt       string  `json:"createdAt"`
+	EndedAt         *string `json:"endedAt"`
+}
+
+// ListLiveSessionsParams are the optional filters for ListLiveSessions. Limit
+// is the page size, 1 to 100 (0: the API's default, 20). Cursor is the
+// NextCursor of the previous page. Status is "active" or "ended". EndReason
+// is e.g. "user", "error", "out_of_credits" or "time_limit". APIKeyID keeps
+// the sessions started with that key. Refunded keeps only refunded sessions.
+// Empty values are left out.
+type ListLiveSessionsParams struct {
+	Limit     int
+	Cursor    string
+	Status    string
+	EndReason string
+	APIKeyID  string
+	Refunded  bool
+}
+
+// LiveSessionPage is one page of ListLiveSessions, newest first. NextCursor
+// is the Cursor for the next (older) page, and nil on the last page.
+type LiveSessionPage struct {
+	Sessions   []LiveSession `json:"sessions"`
+	NextCursor *string       `json:"nextCursor"`
 }
 
 // LiveConnection is the media connection the browser opens. Provider is
@@ -229,6 +259,41 @@ func (c *Client) StartLiveSession(ctx context.Context, p StartLiveSessionParams)
 // GetLiveSession fetches a live session's status and usage.
 func (c *Client) GetLiveSession(ctx context.Context, sessionID string) (*LiveSession, error) {
 	return c.liveSession(ctx, http.MethodGet, "/live/sessions/"+url.PathEscape(sessionID), nil)
+}
+
+// ListLiveSessions lists your API live sessions, newest first, one page at a
+// time. Pass the page's NextCursor as Cursor to get the next one.
+func (c *Client) ListLiveSessions(ctx context.Context, p ListLiveSessionsParams) (*LiveSessionPage, error) {
+	q := url.Values{}
+	if p.Limit != 0 {
+		q.Set("limit", strconv.Itoa(p.Limit))
+	}
+	if p.Cursor != "" {
+		q.Set("cursor", p.Cursor)
+	}
+	if p.Status != "" {
+		q.Set("status", p.Status)
+	}
+	if p.EndReason != "" {
+		q.Set("end_reason", p.EndReason)
+	}
+	if p.APIKeyID != "" {
+		q.Set("api_key_id", p.APIKeyID)
+	}
+	// refunded=false doesn't filter, so only true is sent.
+	if p.Refunded {
+		q.Set("refunded", "true")
+	}
+	path := "/live/sessions"
+	if len(q) > 0 {
+		path += "?" + q.Encode() // sorted by key
+	}
+
+	var page LiveSessionPage
+	if err := c.do(ctx, http.MethodGet, path, nil, &page); err != nil {
+		return nil, err
+	}
+	return &page, nil
 }
 
 // StopLiveSession ends a live session from your server (e.g. the user left).

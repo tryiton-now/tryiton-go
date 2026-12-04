@@ -113,7 +113,7 @@ start, err := client.StartLiveSession(ctx, tryiton.StartLiveSessionParams{
 })
 json.NewEncoder(w).Encode(start) // the JSON tags reproduce the API response
 
-client.GetLiveSession(ctx, start.Session.ID)  // *LiveSession{ Status, Seconds, CreditsCharged, ... }
+client.GetLiveSession(ctx, start.Session.ID)  // *LiveSession{ Status, Seconds, CreditsCharged, Refunded, ... }
 client.StopLiveSession(ctx, start.Session.ID) // end it from your server
 client.GetLiveConfig(ctx)                     // *LiveConfig{ Enabled, SecondsPerCredit, MaxSeconds, ... }
 ```
@@ -159,6 +159,32 @@ next, err := client.PrepareLiveOutfit(ctx, tryiton.PrepareLiveOutfitParams{
 ```
 
 `PrepareLiveOutfitParams` also takes `Instructions` and `EnhancePrompt`, as above.
+
+### Session history
+
+List your sessions, newest first, for usage reports or billing checks. Every session carries `CreditsCharged`,
+`Refunded` (the held credit was given back for a failed connect, or support refunded it), `CreditsRefunded` (credits
+support refunded by hand) and `APIKeyID` (the key that started it).
+
+```go
+params := tryiton.ListLiveSessionsParams{Limit: 100, Status: "ended"}
+for {
+	page, err := client.ListLiveSessions(ctx, params)
+	if err != nil {
+		return err
+	}
+	for _, s := range page.Sessions {
+		fmt.Println(s.ID, s.CreditsCharged, s.Refunded)
+	}
+	if page.NextCursor == nil {
+		break
+	}
+	params.Cursor = *page.NextCursor
+}
+```
+
+Filters (all optional; zero values are left out): `Limit` (1–100, default 20), `Cursor`, `Status` (`"active"` |
+`"ended"`), `EndReason`, `APIKeyID` and `Refunded: true` (only refunded sessions).
 
 ## Error handling
 
