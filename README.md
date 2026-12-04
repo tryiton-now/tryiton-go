@@ -186,6 +186,37 @@ for {
 Filters (all optional; zero values are left out): `Limit` (1–100, default 20), `Cursor`, `Status` (`"active"` |
 `"ended"`), `EndReason`, `APIKeyID` and `Refunded: true` (only refunded sessions).
 
+## Webhooks
+
+Set up an endpoint in the dashboard and we POST a signed `tryon.completed` or `tryon.failed` event when a job
+finishes, so you don't have to poll. `VerifyWebhook` checks the signature and returns the event. Pass the **raw**
+body: decoded and re-encoded JSON doesn't verify.
+
+```go
+http.HandleFunc("/webhooks/tryiton", func(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	event, err := tryiton.VerifyWebhook(body, r.Header, os.Getenv("TRYITON_WEBHOOK_SECRET"))
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+
+	if event.Type == "tryon.completed" {
+		data, _ := event.TryOnData()
+		log.Println(data.JobID, data.Output)
+	}
+})
+```
+
+It returns an `*tryiton.Error` named `WebhookVerificationFailed` when a header is missing, the timestamp is more than
+5 minutes off (`VerifyWebhookWithOptions` changes that), no signature matches or the body isn't JSON. See the
+[webhooks guide](https://docs.tryiton.now/docs/guides/webhooks).
+
 ## Error handling
 
 API and job failures are returned as `*tryiton.Error`, which carries the HTTP status code and the API error name.

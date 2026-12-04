@@ -6,6 +6,15 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-04
+
+### Added
+
+- `VerifyWebhook(payload, header, secret)` and `VerifyWebhookWithOptions`: checks that a webhook request came from TryItOn and returns the event
+  (`tryon.completed`, `tryon.failed`, `webhook.test`). Verifies the Standard Webhooks signature with your
+  `whsec_` secret, accepts either secret during a rotation and rejects timestamps more than 5 minutes off.
+  Raises `*Error` with `Name` `"WebhookVerificationFailed"` otherwise. `WebhookEvent` (with `TryOnData()`), `TryOnWebhookData`, `VerifyWebhookOptions` and the `WebhookVerificationFailed` constant.
+
 ## [2.4.0] - 2026-12-04
 
 ### Added
@@ -21,11 +30,12 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ### Added
 
-- `StartLiveSessionParams.Providers`: what the browser client can play, `"decart"` included. Live sessions now have the Vidu
-  backup by default: when Decart fails to connect, `tryiton-live` 0.4+ switches the same session to Vidu. Send
-  `["decart", "vidu"]` to also start sessions on Vidu while Decart is down, or `["decart"]` for Decart only.
-- `LiveConnection` gains `Vidu` (the RTC channel, Vidu only) and `Backup` (`"vidu"` when the session can switch). Its
-  JSON writes an empty `Token` as `null` (Vidu), so a start response passed on to the browser keeps every field.
+- `StartLiveSessionParams.Providers`: what the browser client can play, `"decart"` (the primary stream) included. Live sessions now
+  have a backup stream by default: when the primary stream fails to connect, `tryiton-live` 0.4+ switches the same
+  session to the backup (`"vidu"`). Send `["decart", "vidu"]` to also start sessions on the backup while the primary
+  stream is down, or `["decart"]` for the primary stream only.
+- `LiveConnection` gains `Vidu` (the RTC channel, backup stream only) and `Backup` (`"vidu"` when the session can switch). Its
+  JSON writes an empty `Token` as `null` (backup stream), so a start response passed on to the browser keeps every field.
 
 ## [2.2.0] - 2026-11-27
 

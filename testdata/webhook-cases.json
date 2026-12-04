@@ -1,0 +1,370 @@
+{
+  "_comment": "Shared webhook verification cases for every TryItOn SDK's verifyWebhook helper. Edit HERE only (tryiton/backend/api-contract/), then run `node tryiton-sdk/sync-contract.mjs`. Signatures come from the backend signer (services/webhookSigning.js) and test/api-contract/webhookCases.test.js checks them against it. For each case, call verifyWebhook(payload, headers, secret) with the clock at `now` (Unix seconds) and the default 5 minute tolerance. expect \"event\": it returns `event` (the parsed payload). expect \"error\": it raises the SDK's error type with errorName `errorName` and no HTTP status. `signatureValid` is only for the backend check.",
+  "version": 1,
+  "errorName": "WebhookVerificationFailed",
+  "toleranceSeconds": 300,
+  "cases": [
+    {
+      "name": "accepts a valid signature",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "during a rotation, accepts the old secret",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo= v1,d1NwQAgHvfq1vltqlCkyeV++3B0gXEnH3B6ZPM8sMWI="
+      }
+    },
+    {
+      "name": "during a rotation, accepts the new secret",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo= v1,d1NwQAgHvfq1vltqlCkyeV++3B0gXEnH3B6ZPM8sMWI="
+      }
+    },
+    {
+      "name": "accepts the secret without its whsec_ prefix",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "reads header names in any case",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "Webhook-Id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "WEBHOOK-TIMESTAMP": "1796379330",
+        "Webhook-Signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "skips a malformed entry and an unknown version before a valid one",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,!!notbase64 v2,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo= v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "accepts a timestamp 4 minutes old",
+      "now": 1796379570,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "event",
+      "event": {
+        "id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "type": "tryon.completed",
+        "created_at": "2026-12-04T10:15:30.120Z",
+        "data": {
+          "jobId": "64b7f1a9d9a3b8e5c7f9a123",
+          "status": "completed",
+          "output": [
+            "https://cdn.tryiton.now/u1/tryons/café.png"
+          ],
+          "error": null
+        }
+      },
+      "signatureValid": true,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a changed body",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/cafe.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects the wrong secret",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_3c9ZpXsLX9gHAfbAWGz5bqPTxFWJE1Ny",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a timestamp 6 minutes old",
+      "now": 1796379690,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a timestamp 6 minutes in the future",
+      "now": 1796378970,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a signature made for another timestamp",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,dAKy1y3zijTNw1UXuA0MpOgpn4rQqX77ZkGxXq5x2VY="
+      }
+    },
+    {
+      "name": "rejects a signature made for another event id",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,tXf3eGezyic3JvbJneK5qXf2th2k/iybKUcKjtfy5Vk="
+      }
+    },
+    {
+      "name": "rejects only an unknown signature version",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v2,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a missing webhook-signature header",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330"
+      }
+    },
+    {
+      "name": "rejects a missing webhook-id header",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a timestamp that isn't a whole number",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330.5",
+        "webhook-signature": "v1,D4wUrMuolZigwTPhvjuj32gEfiMkD61jJZrPxbWv6Yo="
+      }
+    },
+    {
+      "name": "rejects a timestamp with a plus sign",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "+1796379330",
+        "webhook-signature": "v1,Hc+T8jNz+KsOkneqMftDT1ZLKF5fESIzwdzq39JSVj8="
+      }
+    },
+    {
+      "name": "rejects a timestamp in non-ASCII digits",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "١٧٩٦٣٧٩٣٣٠",
+        "webhook-signature": "v1,FPFoLKiw/YDbGaeRx2Z+EUFfsrh/nPvR86FY+hxHecw="
+      }
+    },
+    {
+      "name": "rejects a timestamp with a superscript digit",
+      "now": 1796379330,
+      "payload": "{\"id\":\"evt_5f0c8a1e2b3d4c5e6f708192\",\"type\":\"tryon.completed\",\"created_at\":\"2026-12-04T10:15:30.120Z\",\"data\":{\"jobId\":\"64b7f1a9d9a3b8e5c7f9a123\",\"status\":\"completed\",\"output\":[\"https://cdn.tryiton.now/u1/tryons/café.png\"],\"error\":null}}",
+      "expect": "error",
+      "signatureValid": false,
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "179637933²",
+        "webhook-signature": "v1,jafRVZc+48kbMzHGKa8mx2ApGzoqhD2vhvxnG9orLBc="
+      }
+    },
+    {
+      "name": "rejects a correctly signed body that isn't JSON",
+      "secret": "whsec_C2FVsBQIhrscChlQWMV+IFdQmc7qxbRA",
+      "now": 1796379330,
+      "payload": "not json",
+      "headers": {
+        "webhook-id": "evt_5f0c8a1e2b3d4c5e6f708192",
+        "webhook-timestamp": "1796379330",
+        "webhook-signature": "v1,GsmfjCedKenZYLa/e71YR1m3X4+btEysOvoQdq3NTbo="
+      },
+      "expect": "error",
+      "signatureValid": true
+    }
+  ]
+}
