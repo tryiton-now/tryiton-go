@@ -6,6 +6,17 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-04
+
+### Added
+
+- `ListLiveSessions(ctx, ListLiveSessionsParams{Limit, Cursor, Status, EndReason, APIKeyID, Refunded})`: your API
+  live sessions, newest first (`GET /live/sessions`). Returns a `*LiveSessionPage` (`Sessions`, `NextCursor`); pass
+  `*NextCursor` as `Cursor` for the next page.
+- `LiveSession` gains `APIKeyID` (the key that started the session), `Refunded` (the held credit was given back for a
+  failed connect, or support refunded the session) and `CreditsRefunded` (credits support refunded by hand).
+  `CreditsCharged` still shows what was charged.
+
 ## [2.3.0] - 2026-12-03
 
 ### Added
@@ -86,7 +97,8 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 - Initial release: clothing, hairstyle and tattoo try-on, `GetStatus`, `WaitForResult` and `GetCredits`.
 
-[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.0.0...v2.1.0
