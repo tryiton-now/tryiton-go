@@ -81,16 +81,27 @@ type LiveGarment struct {
 }
 
 // StartLiveSessionParams are the optional inputs for StartLiveSession.
-// GarmentID is a prepared garment to start with. MaxSeconds caps the session
-// (10 to LiveConfig.MaxSeconds). EndUserID is your id for the end user: one
-// stream per end user, and a restart ends their previous one. AllowedOrigin
-// locks the media token to your site, e.g. "https://shop.example.com".
-// Providers is what the browser client can play. Send
-// []string{"vidu", "ikawn"} with tryiton-live 0.5+ (its LIVE_PROVIDERS): the
+//
+// GarmentID is a prepared garment to start with. The primary stream needs
+// one at start. Without it, only the backup stream can start the session, so
+// Providers must include "ikawn"; otherwise the start fails with 503
+// LiveTryonUnavailable.
+//
+// MaxSeconds caps the session (10 to LiveConfig.MaxSeconds). EndUserID is
+// your id for the end user: one stream per end user, and a restart ends their
+// previous one.
+//
+// AllowedOrigin is still accepted and checked, but it has no effect now:
+// stream credentials are scoped to the session. It doesn't lock anything.
+//
+// Providers is what the browser client can play. Send tryiton-live's
+// LIVE_PROVIDERS, []string{"vidu", "ikawn"}, with tryiton-live 0.5+: the
 // session starts on the primary stream, or on the backup while the primary is
 // down, and can fail over to the other. Nil: the session starts on the
-// primary stream. Codes the server doesn't serve any more are ignored, so an
-// older list still works.
+// primary stream only, never on the backup, but a tryiton-live 0.5+ browser
+// can still move it to the backup if the primary fails to connect. Codes the
+// server no longer serves are ignored, so a list holding only a retired code
+// acts like nil: it doesn't turn the backup off.
 type StartLiveSessionParams struct {
 	GarmentID     string   `json:"garment_id,omitempty"`
 	MaxSeconds    int      `json:"max_seconds,omitempty"`
@@ -147,8 +158,9 @@ type LiveSessionPage struct {
 // "vidu" (the primary stream) or "ikawn" (the backup stream). Token is always
 // empty now (null on the wire). Vidu is the RTC channel the browser joins on
 // the primary stream; Ikawn is the backup stream's session. Backup is "ikawn"
-// when the session may switch to the backup stream if the primary stream
-// fails to connect.
+// for a session on the primary stream: it may switch to the backup stream if
+// the primary fails to connect. It's nil or empty for a session that started
+// on the backup stream, which can still fail over to the primary stream.
 type LiveConnection struct {
 	Provider string               `json:"provider"`
 	Model    string               `json:"model"`
@@ -258,6 +270,9 @@ func (c *Client) PrepareLiveOutfit(ctx context.Context, p PrepareLiveOutfitParam
 // StartLiveSession starts a live session for one end user and holds the first
 // credit. Send the result to the browser unchanged (json.Marshal reproduces the
 // API body); it streams with connectLiveTryOn from the `tryiton-live` package.
+// The browser needs tryiton-live 0.4+ to play the primary stream, and 0.5+ for
+// the backup stream and failover. Start without a GarmentID only with
+// Providers including "ikawn" (see StartLiveSessionParams).
 func (c *Client) StartLiveSession(ctx context.Context, p StartLiveSessionParams) (*LiveSessionStart, error) {
 	var start LiveSessionStart
 	if err := c.do(ctx, http.MethodPost, "/live/sessions", p, &start); err != nil {
