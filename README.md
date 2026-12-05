@@ -123,9 +123,9 @@ garment, err := client.PrepareLiveGarment(ctx, tryiton.PrepareLiveGarmentParams{
 
 // When a shopper opens live try-on. Return start to the browser as-is:
 start, err := client.StartLiveSession(ctx, tryiton.StartLiveSessionParams{
-	GarmentID:     garment.ID,
-	EndUserID:     shopperID,                  // one stream per end user
-	AllowedOrigin: "https://shop.example.com", // locks the media token to your site
+	GarmentID: garment.ID,                // the primary stream needs a garment at start
+	EndUserID: shopperID,                 // one stream per end user
+	Providers: []string{"vidu", "ikawn"}, // tryiton-live's LIVE_PROVIDERS (0.5+)
 })
 json.NewEncoder(w).Encode(start) // the JSON tags reproduce the API response
 
@@ -133,6 +133,9 @@ client.GetLiveSession(ctx, start.Session.ID)  // *LiveSession{ Status, Seconds, 
 client.StopLiveSession(ctx, start.Session.ID) // end it from your server
 client.GetLiveConfig(ctx)                     // *LiveConfig{ Enabled, SecondsPerCredit, MaxSeconds, ... }
 ```
+
+Without a `GarmentID`, only the backup stream can start the session, so `Providers` must include `"ikawn"`.
+`AllowedOrigin` is still accepted but has no effect now: stream credentials are scoped to the session.
 
 Billing is per `SecondsPerCredit` seconds of streamed video, from the first try-on frame. Garment switches during a
 session are free.

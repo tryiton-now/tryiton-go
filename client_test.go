@@ -39,6 +39,34 @@ func TestPrepareLiveGarmentOmitsUnsetOptions(t *testing.T) {
 	}
 }
 
+func TestLiveConnectionTokenJSON(t *testing.T) {
+	in := LiveConnection{Provider: "vidu", Model: "m", Token: "tok_1"}
+	raw, err := json.Marshal(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out LiveConnection
+	if err := json.Unmarshal(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out.Token != "tok_1" {
+		t.Fatalf("token after round trip = %q, want %q (json %s)", out.Token, "tok_1", raw)
+	}
+
+	// The API sends an empty token as null, and MarshalJSON keeps that shape.
+	raw, err = json.Marshal(LiveConnection{Provider: "vidu", Model: "m"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if string(fields["token"]) != "null" {
+		t.Fatalf("empty token marshals as %s, want null (json %s)", fields["token"], raw)
+	}
+}
+
 func TestJobErrorJSON(t *testing.T) {
 	cases := []struct {
 		name, body string

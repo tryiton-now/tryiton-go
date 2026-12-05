@@ -15,10 +15,17 @@ Live try-on's new backup stream.
 
 ### Changed
 
-- Live try-on: the primary stream is now `"vidu"` and the backup stream is `"ikawn"`. With tryiton-live 0.5+, send
-  `StartLiveSessionParams.Providers` as `["vidu", "ikawn"]`: a session can start on the backup while the primary stream is
-  down, and fails over to the other stream if one fails to connect. The server ignores codes it no longer serves, so an
-  older `providers` list still starts on the primary stream.
+- Live try-on has a new primary stream and backup stream. With tryiton-live 0.5+, send
+  `StartLiveSessionParams.Providers` as `[]string{"vidu", "ikawn"}` (tryiton-live's `LIVE_PROVIDERS`): a session can
+  start on the backup stream while the primary stream is down, and fails over to the other stream if one fails to
+  connect. With `Providers` nil, a session starts on the primary stream only.
+- The primary stream needs a garment at start. Without `GarmentID`, only the backup stream can start a session, so
+  `Providers` must include `"ikawn"`. Otherwise the start returns `503 LiveTryonUnavailable`.
+- The server ignores codes it no longer serves. A `Providers` list holding only a retired code now acts like nil: it no
+  longer turns the backup stream off.
+- `connection.token` (`LiveConnection.Token`) is always null now. Browsers need tryiton-live 0.4+ to play the primary
+  stream, and 0.5+ for the backup stream and failover in both directions.
+- `AllowedOrigin` is still accepted and checked, but it has no effect now: stream credentials are scoped to the session.
 
 ## [2.5.2] - 2026-12-04
 
@@ -133,7 +140,8 @@ Live try-on's new backup stream.
 
 - Initial release: clothing, hairstyle and tattoo try-on, `GetStatus`, `WaitForResult` and `GetCredits`.
 
-[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.2...HEAD
+[Unreleased]: https://github.com/tryiton-now/tryiton-go/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.2...v2.6.0
 [2.5.2]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.1...v2.5.2
 [2.5.1]: https://github.com/tryiton-now/tryiton-go/compare/v2.5.0...v2.5.1
 [2.5.0]: https://github.com/tryiton-now/tryiton-go/compare/v2.4.0...v2.5.0
