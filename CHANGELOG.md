@@ -4,11 +4,21 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/). Versions are released as git tags (`vX.Y.Z`).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-05
+
+Live try-on's new backup stream.
 
 ### Added
 
 - Eight new haircut values: ButterflyCut, FrenchBob, LowTaperFade, MiddlePart, ModernMullet, SlickBack, TexturedCrop and WolfCut (42 in all).
+- `LiveConnection.Ikawn` (`*LiveIkawnConnection`): the backup stream's session, for the browser. Its `Session` is raw JSON, passed on as is.
+
+### Changed
+
+- Live try-on: the primary stream is now `"vidu"` and the backup stream is `"ikawn"`. With tryiton-live 0.5+, send
+  `StartLiveSessionParams.Providers` as `["vidu", "ikawn"]`: a session can start on the backup while the primary stream is
+  down, and fails over to the other stream if one fails to connect. The server ignores codes it no longer serves, so an
+  older `providers` list still starts on the primary stream.
 
 ## [2.5.2] - 2026-12-04
 
@@ -46,10 +56,10 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ### Added
 
-- `StartLiveSessionParams.Providers`: what the browser client can play, `"decart"` (the primary stream) included. Live sessions now
+- `StartLiveSessionParams.Providers`: what the browser client can play, the primary stream included. Live sessions now
   have a backup stream by default: when the primary stream fails to connect, `tryiton-live` 0.4+ switches the same
-  session to the backup (`"vidu"`). Send `["decart", "vidu"]` to also start sessions on the backup while the primary
-  stream is down, or `["decart"]` for the primary stream only.
+  session to the backup (`"vidu"`). Send both streams to also start sessions on the backup while the primary
+  stream is down, or the primary stream alone for no backup.
 - `LiveConnection` gains `Vidu` (the RTC channel, backup stream only) and `Backup` (`"vidu"` when the session can switch). Its
   JSON writes an empty `Token` as `null` (backup stream), so a start response passed on to the browser keeps every field.
 
