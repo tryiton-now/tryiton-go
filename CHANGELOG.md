@@ -6,6 +6,10 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+### Added
+
+- Eight new haircut values: ButterflyCut, FrenchBob, LowTaperFade, MiddlePart, ModernMullet, SlickBack, TexturedCrop and WolfCut (42 in all).
+
 ## [2.5.2] - 2026-12-04
 
 ### Changed
