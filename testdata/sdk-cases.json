@@ -364,7 +364,7 @@
               "endedAt": null
             },
             "clientSecret": "cs",
-            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok", "backup": null },
+            "connection": { "provider": "vidu", "model": "vidu-s2-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
             "secondsPerCredit": 2,
             "maxSeconds": 30,
             "secondsLeft": 30,
@@ -398,7 +398,7 @@
             "ok": true,
             "session": { "id": "s2", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
-            "connection": { "provider": "decart", "model": "lucy-vton-latest", "token": "tok", "backup": null },
+            "connection": { "provider": "vidu", "model": "vidu-s2-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
             "secondsPerCredit": 2,
             "maxSeconds": 180,
             "secondsLeft": 116,
@@ -410,9 +410,9 @@
       "expectResultIsResponseBody": true
     },
     {
-      "name": "startLiveSession sends providers and returns a Vidu connection unchanged",
+      "name": "startLiveSession sends providers and returns a backup connection unchanged",
       "method": "startLiveSession",
-      "params": { "garmentId": "g1", "providers": ["decart", "vidu"] },
+      "params": { "garmentId": "g1", "providers": ["vidu", "ikawn"] },
       "responses": [
         {
           "status": 201,
@@ -421,10 +421,10 @@
             "session": { "id": "s3", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
             "connection": {
-              "provider": "vidu",
-              "model": "vidu-s2-editing",
+              "provider": "ikawn",
+              "model": "mirror-1",
               "token": null,
-              "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" },
+              "ikawn": { "session": { "id": "iks", "status": "ready", "token": "scoped" } },
               "backup": null
             },
             "secondsPerCredit": 2,
@@ -434,7 +434,7 @@
           }
         }
       ],
-      "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": { "garment_id": "g1", "providers": ["decart", "vidu"] } }],
+      "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": { "garment_id": "g1", "providers": ["vidu", "ikawn"] } }],
       "expectResultIsResponseBody": true
     },
     {

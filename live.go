@@ -85,11 +85,12 @@ type LiveGarment struct {
 // (10 to LiveConfig.MaxSeconds). EndUserID is your id for the end user: one
 // stream per end user, and a restart ends their previous one. AllowedOrigin
 // locks the media token to your site, e.g. "https://shop.example.com".
-// Providers is what the browser client can play, "decart" (the primary
-// stream) included. Nil: the session starts on the primary stream with the
-// backup ("vidu") during connect. []string{"decart", "vidu"} (tryiton-live
-// 0.4+) may also start on the backup while the primary stream is down.
-// []string{"decart"}: primary stream only, no backup.
+// Providers is what the browser client can play. Send
+// []string{"vidu", "ikawn"} with tryiton-live 0.5+ (its LIVE_PROVIDERS): the
+// session starts on the primary stream, or on the backup while the primary is
+// down, and can fail over to the other. Nil: the session starts on the
+// primary stream. Codes the server doesn't serve any more are ignored, so an
+// older list still works.
 type StartLiveSessionParams struct {
 	GarmentID     string   `json:"garment_id,omitempty"`
 	MaxSeconds    int      `json:"max_seconds,omitempty"`
@@ -143,17 +144,18 @@ type LiveSessionPage struct {
 }
 
 // LiveConnection is the media connection the browser opens. Provider is
-// "decart", or "vidu" (the backup, only when StartLiveSessionParams.Providers
-// includes it). Token is the primary stream's media token, empty on the
-// backup. Vidu is the RTC channel the browser joins on the backup stream.
-// Backup is "vidu" when the session may switch to the backup stream if the
-// primary stream fails to connect.
+// "vidu" (the primary stream) or "ikawn" (the backup stream). Token is always
+// empty now (null on the wire). Vidu is the RTC channel the browser joins on
+// the primary stream; Ikawn is the backup stream's session. Backup is "ikawn"
+// when the session may switch to the backup stream if the primary stream
+// fails to connect.
 type LiveConnection struct {
-	Provider string              `json:"provider"`
-	Model    string              `json:"model"`
-	Token    string              `json:"token"`
-	Vidu     *LiveViduConnection `json:"vidu,omitempty"`
-	Backup   *string             `json:"backup"`
+	Provider string               `json:"provider"`
+	Model    string               `json:"model"`
+	Token    string               `json:"token"`
+	Vidu     *LiveViduConnection  `json:"vidu,omitempty"`
+	Ikawn    *LiveIkawnConnection `json:"ikawn,omitempty"`
+	Backup   *string              `json:"backup"`
 }
 
 // MarshalJSON writes an empty Token as null, the way the API sends it, so a
@@ -170,16 +172,22 @@ func (c LiveConnection) MarshalJSON() ([]byte, error) {
 	}{wire(c), token})
 }
 
-// LiveViduConnection is what the browser joins the backup stream with.
+// LiveViduConnection is what the browser joins the primary stream with.
 type LiveViduConnection struct {
 	RTC       LiveViduRTC `json:"rtc"`
 	RenderUID string      `json:"renderUid"`
 }
 
-// LiveViduRTC is the backup stream's RTC channel credential for the browser.
+// LiveViduRTC is the primary stream's RTC channel credential for the browser.
 type LiveViduRTC struct {
 	Token  string `json:"token"`
 	UserID string `json:"userId"`
+}
+
+// LiveIkawnConnection is what the browser plays the backup stream with.
+// Session is passed on to the browser unchanged.
+type LiveIkawnConnection struct {
+	Session json.RawMessage `json:"session"`
 }
 
 // LiveGarmentInput is a garment's stream input.
