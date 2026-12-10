@@ -69,6 +69,7 @@ type expectedRequest struct {
 type expectedError struct {
 	Status       *int
 	ErrorName    *string
+	ErrorCode    json.RawMessage // absent: not checked; null: no code; a string: the code
 	Message      *string
 	MessageAnyOf []string
 }
@@ -448,6 +449,15 @@ func assertContractError(t *testing.T, err error, want expectedError) {
 	}
 	if apiErr.Status != wantStatus || apiErr.Name != wantName {
 		t.Errorf("got Status %d Name %q, want Status %d Name %q", apiErr.Status, apiErr.Name, wantStatus, wantName)
+	}
+	if want.ErrorCode != nil {
+		var wantCode string // a null in the fixture unmarshals to ""
+		if err := json.Unmarshal(want.ErrorCode, &wantCode); err != nil {
+			t.Fatalf("bad errorCode in fixture: %v", err)
+		}
+		if apiErr.Code != wantCode {
+			t.Errorf("got Code %q, want %q", apiErr.Code, wantCode)
+		}
 	}
 	switch {
 	case want.Message != nil:

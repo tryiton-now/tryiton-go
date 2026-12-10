@@ -238,7 +238,7 @@ It returns an `*tryiton.Error` named `WebhookVerificationFailed` when a header i
 
 ## Error handling
 
-API and job failures are returned as `*tryiton.Error`, which carries the HTTP status code and the API error name.
+API and job failures are returned as `*tryiton.Error`, which carries the HTTP status code, the API error name and, when the API sends one, a stable error `Code`.
 
 ```go
 urls, err := client.WaitForResult(ctx, jobID, 2*time.Second)
@@ -246,9 +246,14 @@ if err != nil {
 	var apiErr *tryiton.Error
 	if errors.As(err, &apiErr) {
 		fmt.Println(apiErr.Status, apiErr.Name, apiErr.Message) // e.g. 429, "OutOfCredits"
+		if apiErr.Code == "OUT_OF_CREDITS" {
+			// Code is optional ("" when absent) and the same in every language.
+		}
 	}
 }
 ```
+
+Branch on `Name` or `Code`, not on `Message`: the message is for people and may be translated.
 
 Failed jobs come back from `WaitForResult` as an `*Error` with `Status` 0, `Name` `"ProcessingError"` and the job's
 failure reason as `Message`.

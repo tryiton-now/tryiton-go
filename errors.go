@@ -11,8 +11,12 @@ type Error struct {
 	Status int
 	// Name is the API error name, e.g. "OutOfCredits" or "ProcessingError".
 	Name string
-	// Message is the human-readable message.
+	// Message is the human-readable message. The API may translate it, so branch
+	// on Name or Code instead of matching the text.
 	Message string
+	// Code is the API's stable error code, e.g. "OUT_OF_CREDITS", or "" when the
+	// response has none. It is optional on the wire and the same in every language.
+	Code string
 }
 
 func (e *Error) Error() string {
@@ -33,12 +37,17 @@ func apiError(status int, data []byte) *Error {
 	_ = json.Unmarshal(data, &body)
 
 	var name, msg string
+	var code string
+	// Code is decoded as any so a value that isn't a string can't make the whole
+	// envelope fail to parse; only a string counts as a code.
 	var nested struct {
 		Name    string `json:"name"`
 		Message string `json:"message"`
+		Code    any    `json:"code"`
 	}
 	if json.Unmarshal(body.Error, &nested) == nil {
 		name, msg = nested.Name, nested.Message
+		code, _ = nested.Code.(string)
 	} else {
 		_ = json.Unmarshal(body.Error, &name)
 	}
@@ -48,5 +57,5 @@ func apiError(status int, data []byte) *Error {
 	if msg == "" {
 		msg = fmt.Sprintf("HTTP %d", status)
 	}
-	return &Error{Status: status, Name: name, Message: msg}
+	return &Error{Status: status, Name: name, Message: msg, Code: code}
 }
