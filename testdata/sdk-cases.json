@@ -532,13 +532,35 @@
     },
     {
       "name": "envelope with a code",
-      "response": { "status": 429, "body": { "ok": false, "error": { "name": "OutOfCredits", "message": "You do not have enough credits left. Please buy more.", "code": "OUT_OF_CREDITS" } } },
-      "expectError": { "status": 429, "errorName": "OutOfCredits", "errorCode": "OUT_OF_CREDITS", "message": "You do not have enough credits left. Please buy more." }
+      "response": {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "error": { "name": "OutOfCredits", "message": "You do not have enough credits left. Please buy more.", "code": "OUT_OF_CREDITS" }
+        }
+      },
+      "expectError": {
+        "status": 429,
+        "errorName": "OutOfCredits",
+        "errorCode": "OUT_OF_CREDITS",
+        "message": "You do not have enough credits left. Please buy more."
+      }
     },
     {
       "name": "envelope with a code and a translated message",
-      "response": { "status": 429, "body": { "ok": false, "error": { "name": "OutOfCredits", "message": "Vous n'avez plus assez de credits.", "code": "OUT_OF_CREDITS", "locale": "fr" } } },
-      "expectError": { "status": 429, "errorName": "OutOfCredits", "errorCode": "OUT_OF_CREDITS", "message": "Vous n'avez plus assez de credits." }
+      "response": {
+        "status": 429,
+        "body": {
+          "ok": false,
+          "error": { "name": "OutOfCredits", "message": "Vous n'avez plus assez de credits.", "code": "OUT_OF_CREDITS", "locale": "fr" }
+        }
+      },
+      "expectError": {
+        "status": 429,
+        "errorName": "OutOfCredits",
+        "errorCode": "OUT_OF_CREDITS",
+        "message": "Vous n'avez plus assez de credits."
+      }
     },
     {
       "name": "envelope without a code",
@@ -547,7 +569,10 @@
     },
     {
       "name": "a code that is not a string is ignored",
-      "response": { "status": 400, "body": { "ok": false, "error": { "name": "BadRequest", "message": "Invalid garment_id.", "code": 42 } } },
+      "response": {
+        "status": 400,
+        "body": { "ok": false, "error": { "name": "BadRequest", "message": "Invalid garment_id.", "code": 42 } }
+      },
       "expectError": { "status": 400, "errorName": "BadRequest", "errorCode": null, "message": "Invalid garment_id." }
     },
     {
