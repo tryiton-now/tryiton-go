@@ -531,6 +531,26 @@
       "expectError": { "status": 429, "errorName": "OutOfCredits", "message": "You do not have enough credits left. Please buy more." }
     },
     {
+      "name": "envelope with a code",
+      "response": { "status": 429, "body": { "ok": false, "error": { "name": "OutOfCredits", "message": "You do not have enough credits left. Please buy more.", "code": "OUT_OF_CREDITS" } } },
+      "expectError": { "status": 429, "errorName": "OutOfCredits", "errorCode": "OUT_OF_CREDITS", "message": "You do not have enough credits left. Please buy more." }
+    },
+    {
+      "name": "envelope with a code and a translated message",
+      "response": { "status": 429, "body": { "ok": false, "error": { "name": "OutOfCredits", "message": "Vous n'avez plus assez de credits.", "code": "OUT_OF_CREDITS", "locale": "fr" } } },
+      "expectError": { "status": 429, "errorName": "OutOfCredits", "errorCode": "OUT_OF_CREDITS", "message": "Vous n'avez plus assez de credits." }
+    },
+    {
+      "name": "envelope without a code",
+      "response": { "status": 400, "body": { "ok": false, "error": { "name": "BadRequest", "message": "Invalid garment_id." } } },
+      "expectError": { "status": 400, "errorName": "BadRequest", "errorCode": null, "message": "Invalid garment_id." }
+    },
+    {
+      "name": "a code that is not a string is ignored",
+      "response": { "status": 400, "body": { "ok": false, "error": { "name": "BadRequest", "message": "Invalid garment_id.", "code": 42 } } },
+      "expectError": { "status": 400, "errorName": "BadRequest", "errorCode": null, "message": "Invalid garment_id." }
+    },
+    {
       "name": "envelope without a name",
       "response": { "status": 400, "body": { "ok": false, "error": { "message": "Invalid category/subcategory." } } },
       "expectError": { "status": 400, "errorName": null, "message": "Invalid category/subcategory." }
@@ -551,7 +571,7 @@
       "expectError": { "status": 500, "errorName": null, "messageAnyOf": ["HTTP 500", "<html>oops</html>"] }
     }
   ],
-  "_errorCasesUsage": "Run each errorCase against getCredits() (GET /credits) and getLiveSession('s1'); both must raise the SDK's error type with the expected fields.",
+  "_errorCasesUsage": "Run each errorCase against getCredits() (GET /credits) and getLiveSession('s1'); both must raise the SDK's error type with the expected fields. errorCode is the optional error.code: when the key is present, the error's code must equal it (null when the envelope has none); when it is absent the case does not check it.",
   "userAgent": {
     "_comment": "Every request sends User-Agent: tryiton-<lang>/<SDK version>, e.g. tryiton-node/2.1.0, tryiton-python/2.1.0, tryiton-go/2.1.0, tryiton-php/2.1.0, tryiton-ruby/2.1.0. Tests assert the exact string from the SDK's version constant, and that the constant matches the package manifest where one exists.",
     "pattern": "^tryiton-(node|python|go|php|ruby)/\\d+\\.\\d+\\.\\d+$"

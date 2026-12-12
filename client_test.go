@@ -97,6 +97,39 @@ func jobErrorsEqual(a, b *JobError) bool {
 	return *a == *b
 }
 
+func TestErrorCodeFromEnvelope(t *testing.T) {
+	cases := []struct {
+		name, errorJSON string
+		wantCode        string
+	}{
+		{"with a code", `{"name":"OutOfCredits","message":"No credits.","code":"OUT_OF_CREDITS"}`, "OUT_OF_CREDITS"},
+		{"without a code", `{"name":"OutOfCredits","message":"No credits."}`, ""},
+		{"null code", `{"name":"OutOfCredits","message":"No credits.","code":null}`, ""},
+		{"code that is not a string", `{"name":"OutOfCredits","message":"No credits.","code":42}`, ""},
+	}
+	for _, tc := range cases {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			resp := jsonResponse(429, `{"ok":false,"error":`+tc.errorJSON+`}`)
+			c, _ := newContractClient(t, unitFixture, []scriptedResponse{resp})
+			_, err := c.GetCredits(context.Background())
+			var apiErr *Error
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("got %T %v, want *Error", err, err)
+			}
+			if apiErr.Code != tc.wantCode || apiErr.Name != "OutOfCredits" || apiErr.Message != "No credits." || apiErr.Status != 429 {
+				t.Fatalf("got %+v, want Code %q with the name, message and status intact", apiErr, tc.wantCode)
+			}
+		})
+	}
+}
+
+func TestErrorCodeIsEmptyForSDKRaisedErrors(t *testing.T) {
+	if (&Error{Name: "ProcessingError", Message: "x"}).Code != "" {
+		t.Fatal("an Error built without a Code must have an empty one")
+	}
+}
+
 func TestWaitForResultFailureFallbacks(t *testing.T) {
 	cases := []struct {
 		name, errorJSON   string

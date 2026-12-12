@@ -4,6 +4,13 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/). Versions are released as git tags (`vX.Y.Z`).
 
+## [Unreleased]
+
+### Added
+
+- `Error.Code`: the API's optional, stable error code (for example `"OUT_OF_CREDITS"`), or `""` when the response has
+  none. Branch on it instead of `Message`, which the API may translate.
+
 ## [2.6.0] - 2026-12-05
 
 Live try-on's new backup stream.
