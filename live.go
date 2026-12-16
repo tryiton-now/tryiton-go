@@ -17,12 +17,59 @@ import (
 // SecondsPerCredit is the seconds of streaming one credit buys, MaxSeconds the
 // longest session allowed, MinCredits the credits needed to start a session and
 // MaxConcurrentSessions the parallel sessions allowed per account.
+// RealtimeEditing is the switch, price and limits of realtime editing
+// (StartLiveSession with a Prompt), or nil when the API doesn't send it.
 type LiveConfig struct {
-	Enabled               bool `json:"enabled"`
-	SecondsPerCredit      int  `json:"secondsPerCredit"`
-	MaxSeconds            int  `json:"maxSeconds"`
-	MinCredits            int  `json:"minCredits"`
-	MaxConcurrentSessions int  `json:"maxConcurrentSessions"`
+	Enabled               bool            `json:"enabled"`
+	SecondsPerCredit      int             `json:"secondsPerCredit"`
+	MaxSeconds            int             `json:"maxSeconds"`
+	MinCredits            int             `json:"minCredits"`
+	MaxConcurrentSessions int             `json:"maxConcurrentSessions"`
+	RealtimeEditing       *LiveEditConfig `json:"realtimeEditing,omitempty"`
+}
+
+// LiveEditConfig is realtime editing availability, pricing and limits, as in
+// LiveConfig.RealtimeEditing. SecondsPerCredit is the seconds of streaming one
+// credit buys in an edit session and MinCredits the credits needed to start
+// one. MaxPromptLength is the longest prompt in characters, MaxImages the most
+// reference images per prompt and MinSecondsBetweenPrompts the shortest gap
+// between two prompts of one session, in seconds.
+type LiveEditConfig struct {
+	Enabled                  bool `json:"enabled"`
+	SecondsPerCredit         int  `json:"secondsPerCredit"`
+	MaxSeconds               int  `json:"maxSeconds"`
+	MinCredits               int  `json:"minCredits"`
+	MaxConcurrentSessions    int  `json:"maxConcurrentSessions"`
+	MaxPromptLength          int  `json:"maxPromptLength"`
+	MaxImages                int  `json:"maxImages"`
+	MinSecondsBetweenPrompts int  `json:"minSecondsBetweenPrompts"`
+}
+
+// UploadLiveReferenceParams are the inputs for UploadLiveReference. Image is a
+// public URL or base64 data URL: a cap, a pair of sunglasses, a background.
+// Images that show nudity are refused.
+type UploadLiveReferenceParams struct {
+	Image string `json:"image"`
+}
+
+// LiveReference is a reference image for realtime editing prompts. Name it in
+// a prompt as <Image1> or <Image2> and pass its ID in
+// StartLiveSessionParams.Images. Width and Height are nil when unknown.
+type LiveReference struct {
+	ID        string `json:"id"`
+	Width     *int   `json:"width"`
+	Height    *int   `json:"height"`
+	CreatedAt string `json:"createdAt"`
+}
+
+// LiveEditInput is a realtime editing session's first prompt, as the device
+// applies it. AppliedBy is "server" (primary stream: the stream already
+// changed, the device does nothing) or "device" (the browser hands Prompt and
+// ReferenceImage to its stream, as tryiton-live does).
+type LiveEditInput struct {
+	Prompt         string  `json:"prompt"`
+	ReferenceImage *string `json:"referenceImage"`
+	AppliedBy      string  `json:"appliedBy"`
 }
 
 // PrepareLiveGarmentParams are the inputs for PrepareLiveGarment. GarmentImage
@@ -85,7 +132,13 @@ type LiveGarment struct {
 // GarmentID is a prepared garment to start with. The primary stream needs
 // one at start. Without it, only the backup stream can start the session, so
 // Providers must include "ikawn"; otherwise the start fails with 503
-// LiveTryonUnavailable.
+// LiveTryonUnavailable. Not with Prompt.
+//
+// Prompt starts realtime editing instead of a garment: what the stream should
+// change, e.g. "turn the background into a neon city street". It's checked
+// first: a prompt that isn't allowed fails with 422 PromptBlocked and holds
+// nothing. Images are up to 2 reference IDs from UploadLiveReference, named
+// in Prompt as <Image1> and <Image2>; only with Prompt.
 //
 // MaxSeconds caps the session (10 to LiveConfig.MaxSeconds). EndUserID is
 // your id for the end user: one stream per end user, and a restart ends their
@@ -104,6 +157,8 @@ type LiveGarment struct {
 // acts like nil: it doesn't turn the backup off.
 type StartLiveSessionParams struct {
 	GarmentID     string   `json:"garment_id,omitempty"`
+	Prompt        string   `json:"prompt,omitempty"`
+	Images        []string `json:"images,omitempty"`
 	MaxSeconds    int      `json:"max_seconds,omitempty"`
 	EndUserID     string   `json:"end_user_id,omitempty"`
 	AllowedOrigin string   `json:"allowed_origin,omitempty"`
@@ -117,10 +172,15 @@ type StartLiveSessionParams struct {
 // doesn't change it. APIKeyID is the API key that started the session.
 // Refunded is true when the credit held at start was given back for a failed
 // connect, or support refunded the session; CreditsRefunded is the credits
-// support refunded by hand (0 otherwise).
+// support refunded by hand (0 otherwise). Kind is "garment" (live try-on) or
+// "edit" (realtime editing), and empty on sessions from before realtime
+// editing. PromptCount is the prompts sent to a realtime editing session after
+// its start, or nil when the API doesn't send it.
 type LiveSession struct {
 	ID              string  `json:"id"`
 	Status          string  `json:"status"`
+	Kind            string  `json:"kind,omitempty"`
+	PromptCount     *int    `json:"promptCount,omitempty"`
 	EndReason       *string `json:"endReason"`
 	Seconds         int     `json:"seconds"`
 	CreditsCharged  int     `json:"creditsCharged"`
@@ -220,6 +280,8 @@ type LiveSessionGarment struct {
 // browser, which passes it to connectLiveTryOn from `tryiton-live`.
 // ClientSecret is the session-scoped secret the browser uses for billing
 // heartbeats. Garment is nil unless StartLiveSessionParams.GarmentID was set.
+// Edit is a realtime editing session's first prompt, as the device applies
+// it, and nil for a try-on session.
 type LiveSessionStart struct {
 	OK               bool                `json:"ok"`
 	Session          LiveSession         `json:"session"`
@@ -229,6 +291,7 @@ type LiveSessionStart struct {
 	MaxSeconds       int                 `json:"maxSeconds"`
 	SecondsLeft      int                 `json:"secondsLeft"`
 	Garment          *LiveSessionGarment `json:"garment"`
+	Edit             *LiveEditInput      `json:"edit,omitempty"`
 }
 
 // GetLiveConfig fetches live try-on availability and pricing for your account.
@@ -267,12 +330,26 @@ func (c *Client) PrepareLiveOutfit(ctx context.Context, p PrepareLiveOutfitParam
 	return &out.Outfit, nil
 }
 
+// UploadLiveReference uploads a reference image for realtime editing prompts.
+// It's free. The same image again returns the same reference; one unused for
+// 30 days is deleted.
+func (c *Client) UploadLiveReference(ctx context.Context, p UploadLiveReferenceParams) (*LiveReference, error) {
+	var out struct {
+		Reference LiveReference `json:"reference"`
+	}
+	if err := c.do(ctx, http.MethodPost, "/live/references", p, &out); err != nil {
+		return nil, err
+	}
+	return &out.Reference, nil
+}
+
 // StartLiveSession starts a live session for one end user and holds the first
 // credit. Send the result to the browser unchanged (json.Marshal reproduces the
 // API body); it streams with connectLiveTryOn from the `tryiton-live` package.
 // The browser needs tryiton-live 0.4+ to play the primary stream, and 0.5+ for
 // the backup stream and failover. Start without a GarmentID only with
-// Providers including "ikawn" (see StartLiveSessionParams).
+// Providers including "ikawn" (see StartLiveSessionParams). For realtime
+// editing, send a Prompt (and Images) instead of a GarmentID.
 func (c *Client) StartLiveSession(ctx context.Context, p StartLiveSessionParams) (*LiveSessionStart, error) {
 	var start LiveSessionStart
 	if err := c.do(ctx, http.MethodPost, "/live/sessions", p, &start); err != nil {

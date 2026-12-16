@@ -179,6 +179,30 @@ next, err := client.PrepareLiveOutfit(ctx, tryiton.PrepareLiveOutfitParams{
 
 `PrepareLiveOutfitParams` also takes `Instructions` and `EnhancePrompt`, as above.
 
+### Realtime editing (Aurele)
+
+Steer the camera stream with a text prompt instead of a garment: a new outfit, a hair colour, a background. Add up
+to 2 reference images, named in the prompt as `<Image1>` and `<Image2>`. Each new prompt replaces the last one.
+
+```go
+// Once per image (free, cached per image). Images that show nudity are refused.
+capRef, err := client.UploadLiveReference(ctx, tryiton.UploadLiveReferenceParams{Image: capImageURL})
+
+// Return start to the browser as-is, like a try-on session:
+start, err := client.StartLiveSession(ctx, tryiton.StartLiveSessionParams{
+	Prompt:    "Put the cap from <Image1> on the person and turn the background into a beach at sunset.",
+	Images:    []string{capRef.ID},
+	EndUserID: shopperID,
+	Providers: []string{"vidu", "ikawn"},
+})
+
+// In the browser (tryiton-live 0.6+): await live.setPrompt("Dye the hair pastel pink.");
+```
+
+Every prompt is checked first: one that isn't allowed fails with `422 PromptBlocked` and holds nothing. Edit
+sessions have their own price and limits in `LiveConfig.RealtimeEditing` (from `GetLiveConfig`). See
+[Aurele](https://tryiton.now/aurele) and the [docs](https://docs.tryiton.now).
+
 ### Session history
 
 List your sessions, newest first, for usage reports or billing checks. Every session carries `CreditsCharged`,

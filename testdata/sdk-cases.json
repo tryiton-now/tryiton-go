@@ -438,6 +438,45 @@
       "expectResultIsResponseBody": true
     },
     {
+      "name": "startLiveSession with a prompt and reference images starts realtime editing and returns the edit unchanged",
+      "method": "startLiveSession",
+      "params": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "endUserId": "u1", "providers": ["vidu", "ikawn"] },
+      "responses": [
+        {
+          "status": 201,
+          "body": {
+            "ok": true,
+            "session": { "id": "s4", "status": "active", "kind": "edit", "promptCount": 0, "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
+            "clientSecret": "cs",
+            "connection": { "provider": "vidu", "model": "vidu-s3-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
+            "secondsPerCredit": 3,
+            "maxSeconds": 180,
+            "secondsLeft": 116,
+            "garment": null,
+            "edit": { "prompt": "Put the cap from <Image1> on the person.", "referenceImage": null, "appliedBy": "server" }
+          }
+        }
+      ],
+      "expectRequests": [
+        {
+          "method": "POST",
+          "path": "/live/sessions",
+          "body": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "end_user_id": "u1", "providers": ["vidu", "ikawn"] }
+        }
+      ],
+      "expectResultIsResponseBody": true
+    },
+    {
+      "name": "uploadLiveReference returns the reference",
+      "method": "uploadLiveReference",
+      "params": { "image": "https://example.com/red-cap.jpg" },
+      "responses": [
+        { "status": 201, "body": { "ok": true, "reference": { "id": "r1", "width": 1024, "height": 768, "createdAt": "2026-12-16T10:02:11.904Z" } } }
+      ],
+      "expectRequests": [{ "method": "POST", "path": "/live/references", "body": { "image": "https://example.com/red-cap.jpg" } }],
+      "expectResult": { "id": "r1", "width": 1024, "height": 768, "createdAt": "2026-12-16T10:02:11.904Z" }
+    },
+    {
       "name": "getLiveSession escapes the id",
       "method": "getLiveSession",
       "params": { "sessionId": "a/b" },
