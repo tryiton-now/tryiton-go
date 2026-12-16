@@ -301,11 +301,15 @@ func callContractMethod(ctx context.Context, t *testing.T, c *Client, method str
 	case "startLiveSession":
 		return c.StartLiveSession(ctx, StartLiveSessionParams{
 			GarmentID:     paramString(p, "garmentId"),
+			Prompt:        paramString(p, "prompt"),
+			Images:        paramStrings(p, "images"),
 			MaxSeconds:    paramInt(p, "maxSeconds"),
 			EndUserID:     paramString(p, "endUserId"),
 			AllowedOrigin: paramString(p, "allowedOrigin"),
 			Providers:     paramStrings(p, "providers"),
 		})
+	case "uploadLiveReference":
+		return c.UploadLiveReference(ctx, UploadLiveReferenceParams{Image: paramString(p, "image")})
 	case "getLiveSession":
 		return c.GetLiveSession(ctx, paramString(p, "sessionId"))
 	case "listLiveSessions":

@@ -6,6 +6,19 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-16
+
+Realtime editing (Aurele): a live camera stream steered by a text prompt.
+
+### Added
+
+- `StartLiveSessionParams.Prompt` and `Images`: start a realtime editing session instead of a try-on session. The
+  start response carries `Edit` (`*LiveEditInput`), the first prompt as the device applies it.
+- `UploadLiveReference(ctx, UploadLiveReferenceParams{Image})`: upload a reference image for prompts (`<Image1>`,
+  `<Image2>`). Returns a `*LiveReference`.
+- `LiveConfig.RealtimeEditing` (`*LiveEditConfig`): the switch, price and limits of edit sessions.
+- `LiveSession.Kind` (`"garment"` | `"edit"`) and `LiveSession.PromptCount`.
+
 ## [2.7.0] - 2026-12-12
 
 ### Added
