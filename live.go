@@ -131,7 +131,7 @@ type LiveGarment struct {
 //
 // GarmentID is a prepared garment to start with. The primary stream needs
 // one at start. Without it, only the backup stream can start the session, so
-// Providers must include "ikawn"; otherwise the start fails with 503
+// Providers must include "backup"; otherwise the start fails with 503
 // LiveTryonUnavailable. Not with Prompt.
 //
 // Prompt starts realtime editing instead of a garment: what the stream should
@@ -148,7 +148,7 @@ type LiveGarment struct {
 // stream credentials are scoped to the session. It doesn't lock anything.
 //
 // Providers is what the browser client can play. Send tryiton-live's
-// LIVE_PROVIDERS, []string{"vidu", "ikawn"}, with tryiton-live 0.5+: the
+// LIVE_PROVIDERS, []string{"primary", "backup"}, with tryiton-live 0.7+: the
 // session starts on the primary stream, or on the backup while the primary is
 // down, and can fail over to the other. Nil: the session starts on the
 // primary stream only, never on the backup, but a tryiton-live 0.5+ browser
@@ -215,29 +215,51 @@ type LiveSessionPage struct {
 }
 
 // LiveConnection is the media connection the browser opens. Provider is
-// "vidu" (the primary stream) or "ikawn" (the backup stream). Token is always
-// empty now (null on the wire). Vidu is the RTC channel the browser joins on
-// the primary stream; Ikawn is the backup stream's session. Backup is "ikawn"
-// for a session on the primary stream: it may switch to the backup stream if
-// the primary fails to connect. It's nil or empty for a session that started
-// on the backup stream, which can still fail over to the primary stream.
+// "primary" or "backup": the stream the session uses. Token is always empty
+// now (null on the wire). Stream is what the browser joins, passed on
+// unchanged. Failover is "backup" for a session on the primary stream: it may
+// switch to the backup stream if the primary fails to connect. It's nil for a
+// session that started on the backup stream, which can still fail over to the
+// primary stream.
+//
+// Stream and Failover are filled when Providers held "primary" or "backup".
+// For an integration that sends no Providers or older codes, the API answers
+// the shape it was built for, which Vidu, Ikawn and Backup hold. Those three
+// are deprecated: use Stream and Failover.
 type LiveConnection struct {
-	Provider string               `json:"provider"`
-	Model    string               `json:"model"`
-	Token    string               `json:"token"`
-	Vidu     *LiveViduConnection  `json:"vidu,omitempty"`
-	Ikawn    *LiveIkawnConnection `json:"ikawn,omitempty"`
-	Backup   *string              `json:"backup"`
+	Provider string          `json:"provider"`
+	Model    string          `json:"model"`
+	Token    string          `json:"token"`
+	Stream   json.RawMessage `json:"stream,omitempty"`
+	Failover *string         `json:"failover,omitempty"`
+
+	// Deprecated: Stream holds this for the streams Providers named.
+	Vidu *LiveViduConnection `json:"vidu,omitempty"`
+	// Deprecated: Stream holds this for the streams Providers named.
+	Ikawn *LiveIkawnConnection `json:"ikawn,omitempty"`
+	// Deprecated: use Failover.
+	Backup *string `json:"backup"`
 }
 
 // MarshalJSON writes an empty Token as null, the way the API sends it, so a
-// start response passed on to the browser keeps its shape.
+// start response passed on to the browser keeps its shape. A connection that
+// carries a Stream is written in the Providers-named shape (no deprecated
+// keys, Failover as null when there is none).
 func (c LiveConnection) MarshalJSON() ([]byte, error) {
-	type wire LiveConnection
 	var token *string
 	if c.Token != "" {
 		token = &c.Token
 	}
+	if len(c.Stream) > 0 {
+		return json.Marshal(struct {
+			Provider string          `json:"provider"`
+			Model    string          `json:"model"`
+			Token    *string         `json:"token"`
+			Stream   json.RawMessage `json:"stream"`
+			Failover *string         `json:"failover"`
+		}{c.Provider, c.Model, token, c.Stream, c.Failover})
+	}
+	type wire LiveConnection
 	return json.Marshal(struct {
 		wire
 		Token *string `json:"token"`
@@ -346,9 +368,10 @@ func (c *Client) UploadLiveReference(ctx context.Context, p UploadLiveReferenceP
 // StartLiveSession starts a live session for one end user and holds the first
 // credit. Send the result to the browser unchanged (json.Marshal reproduces the
 // API body); it streams with connectLiveTryOn from the `tryiton-live` package.
-// The browser needs tryiton-live 0.4+ to play the primary stream, and 0.5+ for
-// the backup stream and failover. Start without a GarmentID only with
-// Providers including "ikawn" (see StartLiveSessionParams). For realtime
+// The browser needs tryiton-live 0.4+ to play the primary stream, 0.5+ for
+// the backup stream and failover, and 0.7+ to send the "primary" and "backup"
+// codes. Start without a GarmentID only with
+// Providers including "backup" (see StartLiveSessionParams). For realtime
 // editing, send a Prompt (and Images) instead of a GarmentID.
 func (c *Client) StartLiveSession(ctx context.Context, p StartLiveSessionParams) (*LiveSessionStart, error) {
 	var start LiveSessionStart

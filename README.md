@@ -125,7 +125,7 @@ garment, err := client.PrepareLiveGarment(ctx, tryiton.PrepareLiveGarmentParams{
 start, err := client.StartLiveSession(ctx, tryiton.StartLiveSessionParams{
 	GarmentID: garment.ID,                // the primary stream needs a garment at start
 	EndUserID: shopperID,                 // one stream per end user
-	Providers: []string{"vidu", "ikawn"}, // tryiton-live's LIVE_PROVIDERS (0.5+)
+	Providers: []string{"primary", "backup"}, // tryiton-live's LIVE_PROVIDERS (0.7+)
 })
 json.NewEncoder(w).Encode(start) // the JSON tags reproduce the API response
 
@@ -134,7 +134,7 @@ client.StopLiveSession(ctx, start.Session.ID) // end it from your server
 client.GetLiveConfig(ctx)                     // *LiveConfig{ Enabled, SecondsPerCredit, MaxSeconds, ... }
 ```
 
-Without a `GarmentID`, only the backup stream can start the session, so `Providers` must include `"ikawn"`.
+Without a `GarmentID`, only the backup stream can start the session, so `Providers` must include `"backup"`.
 `AllowedOrigin` is still accepted but has no effect now: stream credentials are scoped to the session.
 
 Billing is per `SecondsPerCredit` seconds of streamed video, from the first try-on frame. Garment switches during a
@@ -193,7 +193,7 @@ start, err := client.StartLiveSession(ctx, tryiton.StartLiveSessionParams{
 	Prompt:    "Put the cap from <Image1> on the person and turn the background into a beach at sunset.",
 	Images:    []string{capRef.ID},
 	EndUserID: shopperID,
-	Providers: []string{"vidu", "ikawn"},
+	Providers: []string{"primary", "backup"},
 })
 
 // In the browser (tryiton-live 0.6+): await live.setPrompt("Dye the hair pastel pink.");

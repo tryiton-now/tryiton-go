@@ -364,7 +364,7 @@
               "endedAt": null
             },
             "clientSecret": "cs",
-            "connection": { "provider": "vidu", "model": "vidu-s2-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
+            "connection": { "provider": "primary", "model": "stream-primary", "token": null, "stream": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "failover": "backup" },
             "secondsPerCredit": 2,
             "maxSeconds": 30,
             "secondsLeft": 30,
@@ -398,7 +398,7 @@
             "ok": true,
             "session": { "id": "s2", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
-            "connection": { "provider": "vidu", "model": "vidu-s2-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
+            "connection": { "provider": "primary", "model": "stream-primary", "token": null, "stream": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "failover": "backup" },
             "secondsPerCredit": 2,
             "maxSeconds": 180,
             "secondsLeft": 116,
@@ -412,7 +412,7 @@
     {
       "name": "startLiveSession sends providers and returns a backup connection unchanged",
       "method": "startLiveSession",
-      "params": { "garmentId": "g1", "providers": ["vidu", "ikawn"] },
+      "params": { "garmentId": "g1", "providers": ["primary", "backup"] },
       "responses": [
         {
           "status": 201,
@@ -421,11 +421,11 @@
             "session": { "id": "s3", "status": "active", "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": null, "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
             "connection": {
-              "provider": "ikawn",
-              "model": "mirror-1",
+              "provider": "backup",
+              "model": "stream-backup",
               "token": null,
-              "ikawn": { "session": { "id": "iks", "status": "ready", "token": "scoped" } },
-              "backup": null
+              "stream": { "session": { "id": "iks", "status": "ready", "token": "scoped" } },
+              "failover": null
             },
             "secondsPerCredit": 2,
             "maxSeconds": 180,
@@ -434,13 +434,13 @@
           }
         }
       ],
-      "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": { "garment_id": "g1", "providers": ["vidu", "ikawn"] } }],
+      "expectRequests": [{ "method": "POST", "path": "/live/sessions", "body": { "garment_id": "g1", "providers": ["primary", "backup"] } }],
       "expectResultIsResponseBody": true
     },
     {
       "name": "startLiveSession with a prompt and reference images starts realtime editing and returns the edit unchanged",
       "method": "startLiveSession",
-      "params": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "endUserId": "u1", "providers": ["vidu", "ikawn"] },
+      "params": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "endUserId": "u1", "providers": ["primary", "backup"] },
       "responses": [
         {
           "status": 201,
@@ -448,7 +448,7 @@
             "ok": true,
             "session": { "id": "s4", "status": "active", "kind": "edit", "promptCount": 0, "endReason": null, "seconds": 0, "creditsCharged": 0, "endUserId": "u1", "apiKeyId": "k1", "refunded": false, "creditsRefunded": 0, "createdAt": "x", "endedAt": null },
             "clientSecret": "cs",
-            "connection": { "provider": "vidu", "model": "vidu-s3-editing", "token": null, "vidu": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "backup": "ikawn" },
+            "connection": { "provider": "primary", "model": "stream-primary", "token": null, "stream": { "rtc": { "token": "rtc", "userId": "u" }, "renderUid": "r" }, "failover": "backup" },
             "secondsPerCredit": 3,
             "maxSeconds": 180,
             "secondsLeft": 116,
@@ -461,7 +461,7 @@
         {
           "method": "POST",
           "path": "/live/sessions",
-          "body": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "end_user_id": "u1", "providers": ["vidu", "ikawn"] }
+          "body": { "prompt": "Put the cap from <Image1> on the person.", "images": ["r1"], "end_user_id": "u1", "providers": ["primary", "backup"] }
         }
       ],
       "expectResultIsResponseBody": true
