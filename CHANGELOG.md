@@ -4,7 +4,17 @@ All notable changes to the TryItOn Go SDK are documented here. The format is bas
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows
 [Semantic Versioning](https://semver.org/). Versions are released as git tags (`vX.Y.Z`).
 
-## [Unreleased]
+## [2.9.0] - 2026-12-16
+
+### Added
+
+- Live `providers` now take `"primary"` and `"backup"`. With them, the connection carries `stream` (what the browser
+  joins) and `failover` instead of the older stream keys. Send tryiton-live's `LIVE_PROVIDERS` (0.7+).
+
+### Deprecated
+
+- The connection's `vidu`, `ikawn` and `backup` keys, and the older `providers` codes. They still work: an integration
+  that sends no `providers` or the older codes gets the response it was built for.
 
 ## [2.8.0] - 2026-12-16
 
